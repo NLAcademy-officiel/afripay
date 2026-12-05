@@ -1,103 +1,80 @@
 "use client";
-
 import { useMemo, useState } from "react";
 
-const countries = [
-  { code: "CI", name: "Côte d’Ivoire", currency: "XOF" },
-  { code: "CM", name: "Cameroun", currency: "XAF" },
-  { code: "TG", name: "Togo", currency: "XOF" },
-  { code: "SN", name: "Sénégal", currency: "XOF" },
-  { code: "GA", name: "Gabon", currency: "XAF" },
-  { code: "CG", name: "Congo", currency: "XAF" },
-  { code: "CF", name: "Centrafrique", currency: "XAF" },
-  { code: "NG", name: "Nigeria", currency: "NGN" },
+const countries=[
+ {code:"CI",name:"Côte d’Ivoire",currency:"XOF",networks:["Wave","Orange Money","MTN Money","Moov Money"]},
+ {code:"CM",name:"Cameroun",currency:"XAF",networks:["MTN MoMo","Orange Money"]},
+ {code:"TG",name:"Togo",currency:"XOF",networks:["TMoney","Flooz"]},
+ {code:"SN",name:"Sénégal",currency:"XOF",networks:["Wave","Orange Money","Free Money"]},
+ {code:"GA",name:"Gabon",currency:"XAF",networks:["Airtel Money","Moov Money"]},
+ {code:"CG",name:"Congo",currency:"XAF",networks:["MTN MoMo","Airtel Money"]},
+ {code:"CF",name:"Centrafrique",currency:"XAF",networks:["Orange Money","Moov Money"]},
+ {code:"NG",name:"Nigeria",currency:"NGN",networks:["OPay","PalmPay","Virement bancaire"]},
 ];
+const money=(v:number,c:string)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(v)+" "+c;
+const label:React.CSSProperties={display:"block",color:"#cbd5e1",fontSize:13,fontWeight:700,margin:"14px 0 6px"};
+const field:React.CSSProperties={width:"100%",boxSizing:"border-box",padding:13,borderRadius:10,border:"1px solid #3a506c",background:"#0a1a2e",color:"#f8fafc",fontSize:15};
 
-const money = (value: number, currency: string) =>
-  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value) + " " + currency;
-
-export default function TransferForm() {
-  const [origin, setOrigin] = useState("CI");
-  const [destination, setDestination] = useState("CM");
-  const [amount, setAmount] = useState("10000");
-  const [phone, setPhone] = useState("");
-  const [network, setNetwork] = useState("");
-
-  const from = countries.find((c) => c.code === origin)!;
-  const to = countries.find((c) => c.code === destination)!;
-  const numericAmount = Number(amount);
-  const validAmount = Number.isFinite(numericAmount) && numericAmount >= 2800;
-  const fees = validAmount ? Math.round(numericAmount * 0.06) : 0;
-  const commission = validAmount ? Math.round(numericAmount * 0.01) : 0;
-  const serviceFees = validAmount ? fees - commission : 0;
-  const net = validAmount ? numericAmount - fees : 0;
-  const sameCurrency = from.currency === to.currency;
-  const recipientEstimate = useMemo(() => sameCurrency ? net : null, [sameCurrency, net]);
-
-  return (
-    <main style={{ minHeight: "100vh", background: "#071426", color: "#f8fafc", padding: "28px 16px", fontFamily: "Arial, sans-serif" }}>
-      <div style={{ maxWidth: 980, margin: "0 auto" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 28 }}>
-          <div>
-            <div style={{ color: "#e5bd67", fontWeight: 800, letterSpacing: 3, fontSize: 13 }}>AFRIPAY</div>
-            <div style={{ color: "#aab7c9", fontSize: 12, marginTop: 5 }}>Les transferts africains, simplement</div>
-          </div>
-          <span style={{ border: "1px solid #334155", color: "#cbd5e1", borderRadius: 999, padding: "8px 12px", fontSize: 12 }}>Version préparatoire</span>
-        </header>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 22, alignItems: "start" }}>
-          <section style={{ background: "#10233d", border: "1px solid #263c58", borderRadius: 22, padding: 22 }}>
-            <h1 style={{ fontSize: 27, margin: "0 0 8px" }}>Envoyer de l’argent</h1>
-            <p style={{ color: "#aebdd0", margin: "0 0 22px", lineHeight: 1.5 }}>Préparez votre transfert et consultez les frais avant confirmation.</p>
-
-            <label style={label}>Pays d’envoi</label>
-            <select value={origin} onChange={(e) => setOrigin(e.target.value)} style={field}>
-              {countries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}
-            </select>
-
-            <label style={label}>Pays de réception</label>
-            <select value={destination} onChange={(e) => setDestination(e.target.value)} style={field}>
-              {countries.filter((c) => c.code !== origin).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}
-            </select>
-
-            <label style={label}>Montant à envoyer ({from.currency})</label>
-            <input type="number" min="2800" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} placeholder="Minimum 2 800" />
-
-            <label style={label}>Téléphone du bénéficiaire</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} style={field} placeholder="Numéro avec indicatif pays" inputMode="tel" />
-
-            <label style={label}>Réseau de réception</label>
-            <input value={network} onChange={(e) => setNetwork(e.target.value)} style={field} placeholder="À sélectionner après validation du réseau" />
-
-            {!validAmount && <p style={{ color: "#fbbf24", fontSize: 13, marginTop: 10 }}>Le montant minimum est de 2 800 {from.currency}.</p>}
-          </section>
-
-          <aside style={{ background: "#10233d", border: "1px solid #263c58", borderRadius: 22, padding: 22 }}>
-            <h2 style={{ fontSize: 20, margin: "0 0 18px" }}>Récapitulatif</h2>
-            <div style={summaryRow}><span>Montant envoyé</span><strong>{validAmount ? money(numericAmount, from.currency) : "—"}</strong></div>
-            <div style={summaryRow}><span>Commission AfriPay (1 %)</span><strong>{validAmount ? money(commission, from.currency) : "—"}</strong></div>
-            <div style={summaryRow}><span>Frais de service (5 %)</span><strong>{validAmount ? money(serviceFees, from.currency) : "—"}</strong></div>
-            <div style={{ ...summaryRow, borderTop: "1px solid #334b68", paddingTop: 16, marginTop: 8 }}><strong>Frais totaux (6 %)</strong><strong style={{ color: "#e5bd67" }}>{validAmount ? money(fees, from.currency) : "—"}</strong></div>
-            <div style={{ ...summaryRow, fontSize: 18, marginTop: 12 }}><strong>Net à convertir</strong><strong>{validAmount ? money(net, from.currency) : "—"}</strong></div>
-
-            <div style={{ background: "#0a1a2e", border: "1px solid #344b67", borderRadius: 14, padding: 15, marginTop: 20 }}>
-              <div style={{ color: "#9fb0c5", fontSize: 12 }}>Taux de change approuvé</div>
-              <div style={{ fontSize: 17, fontWeight: 700, marginTop: 6 }}>En attente de validation administrateur</div>
-              <div style={{ color: "#9fb0c5", fontSize: 12, marginTop: 8 }}>Aucun taux fictif ne sera appliqué.</div>
-              {sameCurrency && validAmount && <div style={{ marginTop: 12, color: "#dbeafe", fontSize: 13 }}>Même devise : estimation indicative après frais : {money(recipientEstimate ?? 0, to.currency)}.</div>}
-            </div>
-
-            <button disabled style={{ width: "100%", marginTop: 20, padding: 15, border: 0, borderRadius: 12, background: "#526174", color: "#d8e0e9", fontWeight: 800, fontSize: 15, cursor: "not-allowed" }}>Confirmation indisponible</button>
-            <p style={{ color: "#9fb0c5", fontSize: 12, lineHeight: 1.5, marginBottom: 0 }}>Les paiements et décaissements resteront désactivés jusqu’à la validation des taux, des réseaux et des contrôles SasPay.</p>
-          </aside>
-        </div>
-
-        <footer style={{ color: "#71839a", textAlign: "center", fontSize: 12, marginTop: 24 }}>AfriPay · Sécurité et transparence avant tout</footer>
-      </div>
-    </main>
-  );
+export default function TransferForm(){
+ const [origin,setOrigin]=useState("CI"),[destination,setDestination]=useState("CM");
+ const [amount,setAmount]=useState("10000"),[phone,setPhone]=useState(""),[network,setNetwork]=useState("");
+ const [email,setEmail]=useState(""),[name,setName]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[created,setCreated]=useState<any>(null);
+ const from=countries.find(c=>c.code===origin)!,to=countries.find(c=>c.code===destination)!;
+ const n=Number(amount),valid=Number.isFinite(n)&&n>=2800;
+ const commission=valid?Math.round(n*.01):0,service=valid?Math.round(n*.05):0,total=commission+service,net=valid?n-total:0;
+ const canSubmit=valid&&phone.trim().length>=7&&email.includes("@")&&network.length>0&&origin!==destination&&!busy;
+ async function submit(){
+  setBusy(true);setError("");
+  try{
+   const res=await fetch("/api/transfers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({origin,destination,amount:n,phone,network,email,name})});
+   const data=await res.json();
+   if(!res.ok){setError(data.error==="NO_APPROVED_EXCHANGE_RATE"?"Le taux de change de cette devise n’est pas encore validé. Réessayez ultérieurement.":"Impossible d’enregistrer le transfert. Vérifiez les informations et réessayez.");return;}
+   setCreated(data);
+  }catch{setError("Connexion indisponible. Réessayez.");}finally{setBusy(false);}
+ }
+ return <main style={{minHeight:"100vh",background:"#071426",color:"#f8fafc",padding:"24px 14px",fontFamily:"Arial,sans-serif"}}>
+ <div style={{maxWidth:1000,margin:"0 auto"}}>
+  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:24,gap:12}}>
+   <div><div style={{color:"#e5bd67",fontWeight:900,letterSpacing:3}}>AFRIPAY</div><div style={{color:"#aab7c9",fontSize:12,marginTop:5}}>Les transferts africains, simplement</div></div>
+   <span style={{border:"1px solid #334155",borderRadius:999,padding:"8px 12px",fontSize:12,color:"#cbd5e1"}}>Transfert sécurisé</span>
+  </header>
+  {created?<section style={{background:"#10233d",border:"1px solid #263c58",borderRadius:20,padding:24,maxWidth:600,margin:"30px auto"}}>
+   <div style={{color:"#e5bd67",fontWeight:800}}>DEMANDE ENREGISTRÉE</div><h1 style={{fontSize:26}}>Finalisez votre paiement</h1>
+   <p style={{color:"#cbd5e1"}}>Votre référence de transfert :</p><div style={{fontSize:22,fontWeight:900,letterSpacing:1}}>{created.reference}</div>
+   <div style={{background:"#0a1a2e",padding:16,borderRadius:12,marginTop:18}}>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant à payer</span><strong>{money(created.amount,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Frais totaux (6 %)</span><strong>{money(created.totalFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant destinataire estimé</span><strong>{money(created.recipientAmount,created.recipientCurrency)}</strong></div>
+   </div>
+   <p style={{color:"#cbd5e1",lineHeight:1.6}}>Le délai de traitement estimé est de <strong>5 à 30 minutes</strong>, selon la disponibilité du réseau. Vous recevrez un e-mail lorsque votre transfert sera terminé.</p>
+   <a href={created.paymentUrl} target="_blank" rel="noreferrer" style={{display:"block",textAlign:"center",padding:15,background:"#e5bd67",color:"#071426",fontWeight:900,textDecoration:"none",borderRadius:10,marginTop:18}}>Procéder au paiement</a>
+   <p style={{fontSize:12,color:"#9fb0c5"}}>Conservez votre référence pour suivre votre demande.</p>
+  </section>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(290px,1fr))",gap:18,alignItems:"start"}}>
+   <section style={{background:"#10233d",border:"1px solid #263c58",borderRadius:20,padding:20}}>
+    <h1 style={{fontSize:26,margin:"0 0 6px"}}>Envoyer de l’argent</h1><p style={{color:"#aebdd0",fontSize:14,marginTop:0}}>Renseignez les informations du transfert.</p>
+    <label style={label}>Pays d’envoi</label><select value={origin} onChange={e=>{setOrigin(e.target.value);setNetwork("");}} style={field}>{countries.map(c=><option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}</select>
+    <label style={label}>Pays de réception</label><select value={destination} onChange={e=>{setDestination(e.target.value);setNetwork("");}} style={field}>{countries.filter(c=>c.code!==origin).map(c=><option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}</select>
+    <label style={label}>Montant à envoyer ({from.currency})</label><input type="number" min="2800" value={amount} onChange={e=>setAmount(e.target.value)} inputMode="numeric" style={field}/>
+    <label style={label}>Nom du bénéficiaire (facultatif)</label><input value={name} onChange={e=>setName(e.target.value)} style={field} placeholder="Nom complet"/>
+    <label style={label}>Numéro du bénéficiaire</label><input value={phone} onChange={e=>setPhone(e.target.value)} style={field} placeholder="Avec indicatif pays" inputMode="tel"/>
+    <label style={label}>Réseau du bénéficiaire</label><select value={network} onChange={e=>setNetwork(e.target.value)} style={field}><option value="">Choisir le réseau</option>{to.networks.map(x=><option key={x}>{x}</option>)}</select>
+    <label style={label}>Votre adresse e-mail</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} style={field} placeholder="Pour recevoir la confirmation"/>
+   </section>
+   <aside style={{background:"#10233d",border:"1px solid #263c58",borderRadius:20,padding:20}}>
+    <h2 style={{fontSize:20,marginTop:0}}>Récapitulatif</h2>
+    {[["Montant envoyé",valid?money(n,from.currency):"—"],["Commission AfriPay (1 %)",valid?money(commission,from.currency):"—"],["Frais de service (5 %)",valid?money(service,from.currency):"—"],["Total des frais (6 %)",valid?money(total,from.currency):"—"],["Net après frais",valid?money(net,from.currency):"—"]].map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:8,margin:"15px 0",color:"#cbd5e1"}}><span>{k}</span><strong>{v}</strong></div>)}
+    <div style={{background:"#0a1a2e",border:"1px solid #344b67",borderRadius:12,padding:14,marginTop:20}}>
+     <div style={{fontSize:12,color:"#9fb0c5"}}>Conversion</div>
+     <strong>{from.currency} → {to.currency}</strong>
+     <p style={{fontSize:13,color:"#cbd5e1",marginBottom:0}}>Le montant destinataire sera calculé avec le dernier taux approuvé. Si aucun taux n’est disponible, la demande ne sera pas créée.</p>
+    </div>
+    <p style={{fontSize:13,color:"#cbd5e1",lineHeight:1.6,marginTop:18}}>Délai estimé : <strong>5 à 30 minutes</strong>, selon la disponibilité du réseau. Une confirmation vous sera envoyée par e-mail après finalisation.</p>
+    {error&&<p role="alert" style={{color:"#fca5a5",fontSize:13}}>{error}</p>}
+    <button disabled={!canSubmit} onClick={submit} style={{width:"100%",marginTop:12,padding:15,border:0,borderRadius:10,background:canSubmit?"#e5bd67":"#526174",color:canSubmit?"#071426":"#d8e0e9",fontWeight:900,fontSize:15}}>{busy?"Enregistrement…":"Continuer vers le paiement"}</button>
+    <p style={{fontSize:11,color:"#9fb0c5",lineHeight:1.5}}>Montant minimum : 2 800 {from.currency}. Vérifiez soigneusement le numéro et le réseau du bénéficiaire.</p>
+   </aside>
+  </div>}
+  <footer style={{color:"#71839a",textAlign:"center",fontSize:12,marginTop:24}}>AfriPay · Simplicité, transparence et confiance</footer>
+ </div></main>;
 }
-
-const label: React.CSSProperties = { display: "block", color: "#cbd5e1", fontSize: 13, fontWeight: 700, margin: "16px 0 7px" };
-const field: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: "13px 12px", borderRadius: 10, border: "1px solid #3a506c", background: "#0a1a2e", color: "#f8fafc", fontSize: 15, outline: "none" };
-const summaryRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", gap: 12, color: "#cbd5e1", fontSize: 14, margin: "13px 0" };
