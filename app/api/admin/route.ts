@@ -66,7 +66,8 @@ export async function GET(request: Request) {
     `;
     const transfers = await sql`
       SELECT id, reference, sender_country, recipient_country, source_currency, destination_currency,
-             amount::text, total_fee::text, recipient_amount::text, payment_status, payout_status, created_at
+             amount::text, total_fee::text, recipient_amount::text, beneficiary_phone, payout_network,
+             sender_email, sender_name, payment_status, payout_status, notification_status, created_at
       FROM afp_transfers ORDER BY created_at DESC LIMIT 100
     `;
     const events = await sql`
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as {
       action?: string; id?: number; fromCurrency?: string; toCurrency?: string;
-      rate?: number; source?: string; status?: string;
+      rate?: number; source?: string; status?: string; reference?: string;
     };
     await ensureSchema(sql);
 
@@ -114,6 +115,46 @@ export async function POST(request: Request) {
       `;
       if (!result.length) return NextResponse.json({ ok: false, error: "RATE_NOT_PENDING" }, { status: 409 });
       return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "confirm_payment" && typeof body.reference === "string") {
+      const result = await sql`
+        UPDATE afp_transfers SET payment_status = 'paid'
+        WHERE reference = ${body.reference} AND payment_status = 'pending'
+        RETURNING reference
+      `;
+      if (!result.length) return NextResponse.json({ok:false,error:"TRANSFER_NOT_PENDING"},{status:409});
+      return NextResponse.json({ok:true});
+    }
+
+    if (body.action === "complete_payout" && typeof body.reference === "string") {
+      const rows = await sql`
+        UPDATE afp_transfers SET payout_status = 'completed', payout_completed_at = NOW()
+        WHERE reference = ${body.reference} AND payment_status = 'paid' AND payout_status <> 'completed'
+        RETURNING reference, sender_email, sender_name, recipient_amount::text, destination_currency, beneficiary_phone
+      `;
+      if (!rows.length) return NextResponse.json({ok:false,error:"PAYMENT_NOT_CONFIRMED_OR_ALREADY_COMPLETED"},{status:409});
+      const transfer = rows[0];
+      const apiKey = process.env.RESEND_API_KEY;
+      const from = process.env.EMAIL_FROM;
+      if (apiKey && from) {
+        try {
+          const response = await fetch("https://api.resend.com/emails", {
+            method:"POST",
+            headers:{"Authorization":`Bearer ${apiKey}`,"Content-Type":"application/json","Idempotency-Key":`afripay-payout-${transfer.reference}`},
+            body:JSON.stringify({
+              from, to:[transfer.sender_email],
+              subject:`Votre transfert AfriPay ${transfer.reference} est terminé`,
+              text:`Bonjour ${transfer.sender_name || ""},\n\nVotre transfert ${transfer.reference} a été effectué. Le bénéficiaire doit recevoir ${transfer.recipient_amount} ${transfer.destination_currency} sur le numéro ${transfer.beneficiary_phone}.\n\nMerci d’avoir choisi AfriPay.`
+            })
+          });
+          if (response.ok) await sql`UPDATE afp_transfers SET notification_status='sent' WHERE reference=${transfer.reference}`;
+          else await sql`UPDATE afp_transfers SET notification_status='failed' WHERE reference=${transfer.reference}`;
+        } catch {
+          await sql`UPDATE afp_transfers SET notification_status='failed' WHERE reference=${transfer.reference}`;
+        }
+      }
+      return NextResponse.json({ok:true,notification:apiKey && from ? "attempted" : "email_not_configured"});
     }
 
     return NextResponse.json({ ok: false, error: "UNKNOWN_ACTION" }, { status: 400 });
