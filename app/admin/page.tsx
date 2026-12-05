@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Rate = { id: number; from_currency: string; to_currency: string; rate: string; source: string; status: string; created_at: string };
-type Transfer = { id: number; reference: string; sender_country: string; recipient_country: string; amount: string; total_fee: string; payment_status: string; payout_status: string; created_at: string };
+type Transfer = { id: number; reference: string; sender_country: string; recipient_country: string; amount: string; total_fee: string; recipient_amount: string|null; beneficiary_phone: string; payout_network: string|null; sender_email: string|null; sender_name: string|null; payment_status: string; payout_status: string; notification_status: string; created_at: string };
 type Event = { event_id: string; event_type: string | null; processing_status: string; received_at: string };
 
 export default function AdminPage() {
@@ -36,7 +36,7 @@ export default function AdminPage() {
 
   return <main style={{ minHeight: "100vh", background: "#071426", color: "#f8fafc", padding: "28px 16px", fontFamily: "Arial,sans-serif" }}>
     <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-      <header style={{ marginBottom: 26 }}><div style={{ color: "#e5bd67", fontWeight: 900, letterSpacing: 3 }}>AFRIPAY / ADMIN</div><h1 style={{ fontSize: 28, margin: "8px 0" }}>Centre de contrôle</h1><p style={{ color: "#aebdd0" }}>Taux de change, transferts et événements de paiement. Les décaissements restent verrouillés.</p></header>
+      <header style={{ marginBottom: 26 }}><div style={{ color: "#e5bd67", fontWeight: 900, letterSpacing: 3 }}>AFRIPAY / ADMIN</div><h1 style={{ fontSize: 28, margin: "8px 0" }}>Centre de contrôle</h1><p style={{ color: "#aebdd0" }}>Validation des paiements, suivi des transferts et confirmation des versements bénéficiaires.</p></header>
       <section style={{ ...card, marginBottom: 18 }}>
         <h2 style={{ marginTop: 0 }}>Authentification administrateur</h2>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -70,7 +70,7 @@ export default function AdminPage() {
       <section style={{ ...card, marginTop:16 }}>
         <h2 style={{ marginTop:0 }}>Transferts récents</h2>
         {!data?.transfers.length && <p style={{ color:"#aebdd0" }}>Aucun transfert enregistré pour le moment.</p>}
-        <div style={{ overflowX:"auto" }}><table style={{ width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:620 }}><thead><tr>{["Référence","Trajet","Montant","Frais","Paiement","Décaissement"].map(x=><th key={x} style={{ textAlign:"left",padding:9,borderBottom:"1px solid #334b68" }}>{x}</th>)}</tr></thead><tbody>{data?.transfers.map(t=><tr key={t.id}>{[t.reference,t.sender_country+" → "+t.recipient_country,t.amount,t.total_fee,t.payment_status,t.payout_status].map((x,i)=><td key={i} style={{ padding:9,borderBottom:"1px solid #263c58" }}>{x}</td>)}</tr>)}</tbody></table></div>
+        <div style={{ display:"grid",gap:12 }}>{data?.transfers.map(t=><div key={t.id} style={{borderTop:"1px solid #334b68",paddingTop:12}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong>{t.reference} · {t.sender_country} → {t.recipient_country}</strong><span style={{color:"#e5bd67"}}>{t.amount} · frais {t.total_fee}</span></div><div style={{fontSize:13,color:"#aebdd0",marginTop:6}}>Bénéficiaire : {t.beneficiary_phone} ({t.payout_network||"réseau non indiqué"}) · Reçoit : {t.recipient_amount||"—"} · E-mail : {t.sender_email||"—"}</div><div style={{fontSize:13,marginTop:6}}>Paiement : <strong>{t.payment_status}</strong> · Versement : <strong>{t.payout_status}</strong> · Notification : {t.notification_status}</div><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:9}}>{t.payment_status==="pending"&&<button style={button} onClick={()=>action({action:"confirm_payment",reference:t.reference})}>Confirmer paiement reçu</button>}{t.payment_status==="paid"&&t.payout_status!=="completed"&&<button style={button} onClick={()=>action({action:"complete_payout",reference:t.reference})}>Confirmer versement effectué</button>}</div></div>)}</div>
       </section>
 
       <section style={{ ...card, marginTop:16 }}>
