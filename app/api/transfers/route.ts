@@ -97,8 +97,11 @@ export async function POST(request: Request) {
       fxRate=approved.length?Number(approved[0].rate):referenceRate;
       if(!Number.isFinite(fxRate)||fxRate<=0) return NextResponse.json({ok:false,error:"INVALID_APPROVED_RATE"},{status:503});
     }
-    const commission=Math.round(amount*0.01);
-    const serviceFee=Math.round(amount*0.05);
+    const commission=Math.round(amount*0.034); // 3,4 % commission de transfert
+    const conversionFee=Math.round(amount*0.01); // 1 % traitement conversion
+    const payixFee=Math.round(amount*0.0323); // 3,23 % prestataires Payix
+    const afriServiceFee=Math.round(amount*0.01); // 1 % commission service AfriPay
+    const serviceFee=conversionFee+payixFee+afriServiceFee;
     const totalFee=commission+serviceFee;
     const net=amount-totalFee;
     const recipientAmount=Math.round(net*fxRate);
