@@ -14,7 +14,7 @@ const referenceRates: Record<string, number> = {
   // Taux indicatifs observés le 5 décembre 2026 (marché moyen), à confirmer
   // par l'équipe avant tout décaissement réel.
   "ZMW:XOF": 28.69961749, "XOF:ZMW": 1 / 28.69961749,
-  "ZMW:XAF": 28.69, "XAF:ZMW": 1 / 28.69,
+  "ZMW:XAF": 28.69961749, "XAF:ZMW": 1 / 28.69961749,
 };
 
 const countries: Record<string, { name: string; currency: string }> = {
