@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
 export const runtime = "nodejs";
@@ -15,7 +16,6 @@ function getSql(request: Request) {
   // Constant-time comparison without exposing the configured token.
   const a = Buffer.from(configured);
   const b = Buffer.from(supplied);
-  const { timingSafeEqual } = require("node:crypto") as typeof import("node:crypto");
   return timingSafeEqual(a, b) && process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
 }
 
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as {
       action?: string; id?: number; fromCurrency?: string; toCurrency?: string;
-      rate?: number; source?: string;
+      rate?: number; source?: string; status?: string;
     };
     await ensureSchema(sql);
 
