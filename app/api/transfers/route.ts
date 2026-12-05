@@ -116,7 +116,7 @@ export async function POST(request: Request) {
        ${email},${name},'pending','not_started','pending')
     `;
     return NextResponse.json({
-      ok:true,reference,amount,currency:from.currency,commission,serviceFee,totalFee,net,
+      ok:true,reference,amount,currency:from.currency,commission,conversionFee,payixFee,afriServiceFee,serviceFee,totalFee,net,
       exchangeRate:fxRate,recipientAmount,recipientCurrency:to.currency,
       paymentUrl:"https://link.saspay.me/inqkojdrhqq",
       message:"Transfert enregistré. Finalisez le paiement pour lancer le traitement."
