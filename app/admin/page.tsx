@@ -50,7 +50,7 @@ export default function AdminPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
         <section style={card}>
           <h2 style={{ marginTop: 0 }}>Proposer un taux</h2>
-          <label style={{ display:"block",fontSize:13,margin:"10px 0 5px" }}>Devise source</label><select value={fromCurrency} onChange={e=>setFromCurrency(e.target.value)} style={input}>{["XOF","XAF","NGN"].map(x=><option key={x}>{x}</option>)}</select>
+          <label style={{ display:"block",fontSize:13,margin:"10px 0 5px" }}>Devise source</label><select value={fromCurrency} onChange={e=>setFromCurrency(e.target.value)} style={input}>{["XOF","XAF","CDF","GHS","GNF","INR","KES","MWK","MZN","NGN","RWF","SLE","TZS","UGX","USD","ZMW"].map(x=><option key={x}>{x}</option>)}</select>
           <label style={{ display:"block",fontSize:13,margin:"10px 0 5px" }}>Devise cible</label><select value={toCurrency} onChange={e=>setToCurrency(e.target.value)} style={input}>{["XOF","XAF","NGN"].map(x=><option key={x}>{x}</option>)}</select>
           <label style={{ display:"block",fontSize:13,margin:"10px 0 5px" }}>Taux proposé</label><input type="number" min="0" step="any" value={rate} onChange={e=>setRate(e.target.value)} style={input} placeholder="Taux documenté" />
           <label style={{ display:"block",fontSize:13,margin:"10px 0 5px" }}>Source et date de consultation</label><input value={source} onChange={e=>setSource(e.target.value)} style={input} placeholder="Source vérifiable" />
