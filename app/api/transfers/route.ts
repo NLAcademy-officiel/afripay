@@ -8,23 +8,28 @@ export const dynamic = "force-dynamic";
 // Taux de référence confirmés pour le lancement. Un taux approuvé dans
 // le tableau de bord admin reste prioritaire sur ces valeurs de référence.
 const referenceRates: Record<string, number> = {
-  "XOF:XAF": 1,
-  "XAF:XOF": 1,
-  "NGN:XOF": 0.433,
-  "XOF:NGN": 1 / 0.433,
-  "NGN:XAF": 0.433,
-  "XAF:NGN": 1 / 0.433,
+  "XOF:XAF": 1, "XAF:XOF": 1,
+  "NGN:XOF": 0.433, "XOF:NGN": 1 / 0.433,
+  "NGN:XAF": 0.433, "XAF:NGN": 1 / 0.433,
+  // Taux indicatifs observés le 5 décembre 2026 (marché moyen), à confirmer
+  // par l'équipe avant tout décaissement réel.
+  "ZMW:XOF": 28.69961749, "XOF:ZMW": 1 / 28.69961749,
+  "ZMW:XAF": 28.69, "XAF:ZMW": 1 / 28.69,
 };
 
 const countries: Record<string, { name: string; currency: string }> = {
-  CI: { name: "Côte d’Ivoire", currency: "XOF" },
-  CM: { name: "Cameroun", currency: "XAF" },
-  TG: { name: "Togo", currency: "XOF" },
-  SN: { name: "Sénégal", currency: "XOF" },
-  GA: { name: "Gabon", currency: "XAF" },
-  CG: { name: "Congo", currency: "XAF" },
-  CF: { name: "Centrafrique", currency: "XAF" },
-  NG: { name: "Nigeria", currency: "NGN" },
+  CI:{name:"Côte d’Ivoire",currency:"XOF"}, CM:{name:"Cameroun",currency:"XAF"},
+  BF:{name:"Burkina Faso",currency:"XOF"}, BJ:{name:"Bénin",currency:"XOF"},
+  CD:{name:"Congo-Kinshasa (RDC)",currency:"CDF"}, CG:{name:"Congo-Brazzaville",currency:"XAF"},
+  GA:{name:"Gabon",currency:"XAF"}, GH:{name:"Ghana",currency:"GHS"},
+  GN:{name:"Guinée Conakry",currency:"GNF"}, IN:{name:"Inde",currency:"INR"},
+  KE:{name:"Kenya",currency:"KES"}, ML:{name:"Mali",currency:"XOF"},
+  MW:{name:"Malawi",currency:"MWK"}, MZ:{name:"Mozambique",currency:"MZN"},
+  NE:{name:"Niger",currency:"XOF"}, NG:{name:"Nigeria",currency:"NGN"},
+  RW:{name:"Rwanda",currency:"RWF"}, SL:{name:"Sierra Leone",currency:"SLE"},
+  SN:{name:"Sénégal",currency:"XOF"}, TG:{name:"Togo",currency:"XOF"},
+  TZ:{name:"Tanzanie",currency:"TZS"}, UG:{name:"Ouganda",currency:"UGX"},
+  US:{name:"États-Unis",currency:"USD"}, ZM:{name:"Zambie",currency:"ZMW"},
 };
 
 async function ensureSchema(sql: any) {
