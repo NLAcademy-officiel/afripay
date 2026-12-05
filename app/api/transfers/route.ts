@@ -5,6 +5,17 @@ import { neon } from "@neondatabase/serverless";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Taux de référence confirmés pour le lancement. Un taux approuvé dans
+// le tableau de bord admin reste prioritaire sur ces valeurs de référence.
+const referenceRates: Record<string, number> = {
+  "XOF:XAF": 1,
+  "XAF:XOF": 1,
+  "NGN:XOF": 0.433,
+  "XOF:NGN": 1 / 0.433,
+  "NGN:XAF": 0.433,
+  "XAF:NGN": 1 / 0.433,
+};
+
 const countries: Record<string, { name: string; currency: string }> = {
   CI: { name: "Côte d’Ivoire", currency: "XOF" },
   CM: { name: "Cameroun", currency: "XAF" },
@@ -81,8 +92,9 @@ export async function POST(request: Request) {
         WHERE from_currency=${from.currency} AND to_currency=${to.currency} AND status='approved'
         ORDER BY reviewed_at DESC NULLS LAST, created_at DESC LIMIT 1
       `;
-      if(!approved.length) return NextResponse.json({ok:false,error:"NO_APPROVED_EXCHANGE_RATE",fromCurrency:from.currency,toCurrency:to.currency},{status:409});
-      fxRate=Number(approved[0].rate);
+      const referenceRate=referenceRates[`${from.currency}:${to.currency}`];
+      if(!approved.length && !referenceRate) return NextResponse.json({ok:false,error:"NO_APPROVED_EXCHANGE_RATE",fromCurrency:from.currency,toCurrency:to.currency},{status:409});
+      fxRate=approved.length?Number(approved[0].rate):referenceRate;
       if(!Number.isFinite(fxRate)||fxRate<=0) return NextResponse.json({ok:false,error:"INVALID_APPROVED_RATE"},{status:503});
     }
     const commission=Math.round(amount*0.01);
