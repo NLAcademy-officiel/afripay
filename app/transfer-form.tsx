@@ -22,7 +22,7 @@ export default function TransferForm(){
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[created,setCreated]=useState<any>(null);
  const from=countries.find(c=>c.code===origin)!,to=countries.find(c=>c.code===destination)!;
  const n=Number(amount),valid=Number.isFinite(n)&&n>=2800;
- const commission=valid?Math.round(n*.01):0,service=valid?Math.round(n*.05):0,total=commission+service,net=valid?n-total:0;
+ const commission=valid?Math.round(n*.034):0,conversion=valid?Math.round(n*.01):0,payix=valid?Math.round(n*.0323):0,afriService=valid?Math.round(n*.01):0,service=conversion+payix+afriService,total=commission+service,net=valid?n-total:0;
  const referenceRate=from.currency===to.currency?1:
   from.currency==="NGN"&&["XOF","XAF"].includes(to.currency)?0.433:
   ["XOF","XAF"].includes(from.currency)&&to.currency==="NGN"?1/0.433:null;
@@ -48,9 +48,11 @@ export default function TransferForm(){
    <p style={{color:"#cbd5e1"}}>Votre référence de transfert :</p><div style={{fontSize:22,fontWeight:900,letterSpacing:1}}>{created.reference}</div>
    <div style={{background:"#0a1a2e",padding:16,borderRadius:12,marginTop:18}}>
     <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant à payer</span><strong>{money(created.amount,created.currency)}</strong></div>
-    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Commission AfriPay (1 %)</span><strong>{money(created.commission,created.currency)}</strong></div>
-    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Frais de service (5 %)</span><strong>{money(created.serviceFee,created.currency)}</strong></div>
-    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Total des frais (6 %)</span><strong>{money(created.totalFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Commission transfert (3,4 %)</span><strong>{money(created.commission,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Traitement conversion (1 %)</span><strong>{money(created.conversionFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Prestataires Payix (3,23 %)</span><strong>{money(created.payixFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Commission service AfriPay (1 %)</span><strong>{money(created.afriServiceFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Total des frais (8,63 %)</span><strong>{money(created.totalFee,created.currency)}</strong></div>
     <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant net converti</span><strong>{money(created.net,created.currency)}</strong></div>
     <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Taux appliqué</span><strong>1 {created.currency} = {Number(created.exchangeRate).toLocaleString("fr-FR",{maximumFractionDigits:6})} {created.recipientCurrency}</strong></div>
     <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant reçu</span><strong>{money(created.recipientAmount,created.recipientCurrency)}</strong></div>
@@ -71,7 +73,7 @@ export default function TransferForm(){
    </section>
    <aside style={{background:"#10233d",border:"1px solid #263c58",borderRadius:20,padding:20}}>
     <h2 style={{fontSize:20,marginTop:0}}>Récapitulatif</h2>
-    {[["Montant envoyé",valid?money(n,from.currency):"—"],["Commission AfriPay (1 %)",valid?money(commission,from.currency):"—"],["Frais de service (5 %)",valid?money(service,from.currency):"—"],["Total des frais (6 %)",valid?money(total,from.currency):"—"],["Net après frais",valid?money(net,from.currency):"—"]].map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:8,margin:"15px 0",color:"#cbd5e1"}}><span>{k}</span><strong>{v}</strong></div>)}
+    {[["Montant envoyé",valid?money(n,from.currency):"—"],["Commission transfert (3,4 %)",valid?money(commission,from.currency):"—"],["Traitement conversion (1 %)",valid?money(conversion,from.currency):"—"],["Prestataires Payix (3,23 %)",valid?money(payix,from.currency):"—"],["Commission service AfriPay (1 %)",valid?money(afriService,from.currency):"—"],["Total des frais (8,63 %)",valid?money(total,from.currency):"—"],["Net après frais",valid?money(net,from.currency):"—"]].map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:8,margin:"15px 0",color:"#cbd5e1"}}><span>{k}</span><strong>{v}</strong></div>)}
     <div style={{background:"#0a1a2e",border:"1px solid #344b67",borderRadius:12,padding:14,marginTop:20}}>
      <div style={{fontSize:12,color:"#9fb0c5"}}>Conversion automatique après déduction des frais</div>
      <strong>{from.currency} → {to.currency}</strong>
