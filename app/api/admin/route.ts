@@ -53,6 +53,10 @@ async function ensureSchema(sql: any) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_email TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_name TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payout_completed_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'`;
 }
 
 export async function GET(request: Request) {
