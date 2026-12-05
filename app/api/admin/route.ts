@@ -19,7 +19,7 @@ function getSql(request: Request) {
   return timingSafeEqual(a, b) && process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
 }
 
-async function ensureSchema(sql: ReturnType<typeof neon>) {
+async function ensureSchema(sql: any) {
   await sql`
     CREATE TABLE IF NOT EXISTS afp_exchange_rates (
       id BIGSERIAL PRIMARY KEY,
