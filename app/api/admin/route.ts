@@ -32,6 +32,24 @@ async function ensureSchema(sql: any) {
       reviewed_at TIMESTAMPTZ NULL
     )
   `;
+  const defaults = [
+    ["XOF", "XAF", 1, "Taux de référence confirmé par AfriPay"],
+    ["XAF", "XOF", 1, "Taux de référence confirmé par AfriPay"],
+    ["NGN", "XOF", 0.433, "Taux de référence confirmé par AfriPay"],
+    ["XOF", "NGN", 1 / 0.433, "Inverse mathématique du taux NGN/XOF confirmé"],
+    ["NGN", "XAF", 0.433, "Parité XOF/XAF appliquée au taux NGN/XOF"],
+    ["XAF", "NGN", 1 / 0.433, "Inverse mathématique du taux NGN/XAF"],
+  ] as const;
+  for (const [from, to, rate, source] of defaults) {
+    await sql`
+      INSERT INTO afp_exchange_rates (from_currency, to_currency, rate, source, status, reviewed_at)
+      SELECT ${from}, ${to}, ${rate}, ${source}, 'approved', NOW()
+      WHERE NOT EXISTS (
+        SELECT 1 FROM afp_exchange_rates
+        WHERE from_currency = ${from} AND to_currency = ${to} AND status = 'approved'
+      )
+    `;
+  }
   await sql`
     CREATE TABLE IF NOT EXISTS afp_transfers (
       id BIGSERIAL PRIMARY KEY,
