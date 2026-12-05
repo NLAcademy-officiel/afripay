@@ -50,6 +50,9 @@ async function ensureSchema(sql: any) {
     )
   `;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_email TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS conversion_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payix_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS afri_service_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_name TEXT`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payout_completed_at TIMESTAMPTZ`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'`;
@@ -109,10 +112,10 @@ export async function POST(request: Request) {
     await sql`
       INSERT INTO afp_transfers
       (reference,sender_country,recipient_country,source_currency,destination_currency,amount,
-       commission,service_fee,total_fee,exchange_rate,recipient_amount,beneficiary_phone,payout_network,
+       commission,service_fee,total_fee,conversion_fee,payix_fee,afri_service_fee,exchange_rate,recipient_amount,beneficiary_phone,payout_network,
        sender_email,sender_name,payment_status,payout_status,notification_status)
       VALUES (${reference},${origin},${destination},${from.currency},${to.currency},${amount},
-       ${commission},${serviceFee},${totalFee},${fxRate},${recipientAmount},${phone},${network},
+       ${commission},${serviceFee},${totalFee},${conversionFee},${payixFee},${afriServiceFee},${fxRate},${recipientAmount},${phone},${network},
        ${email},${name},'pending','not_started','pending')
     `;
     return NextResponse.json({
