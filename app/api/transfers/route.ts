@@ -1,0 +1,112 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { neon } from "@neondatabase/serverless";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const countries: Record<string, { name: string; currency: string }> = {
+  CI: { name: "Côte d’Ivoire", currency: "XOF" },
+  CM: { name: "Cameroun", currency: "XAF" },
+  TG: { name: "Togo", currency: "XOF" },
+  SN: { name: "Sénégal", currency: "XOF" },
+  GA: { name: "Gabon", currency: "XAF" },
+  CG: { name: "Congo", currency: "XAF" },
+  CF: { name: "Centrafrique", currency: "XAF" },
+  NG: { name: "Nigeria", currency: "NGN" },
+};
+
+async function ensureSchema(sql: any) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS afp_exchange_rates (
+      id BIGSERIAL PRIMARY KEY, from_currency TEXT NOT NULL, to_currency TEXT NOT NULL,
+      rate NUMERIC(24,10) NOT NULL CHECK (rate > 0), source TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','approved','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ NULL
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS afp_transfers (
+      id BIGSERIAL PRIMARY KEY, reference TEXT UNIQUE NOT NULL,
+      sender_country TEXT NOT NULL, recipient_country TEXT NOT NULL,
+      source_currency TEXT NOT NULL, destination_currency TEXT NOT NULL,
+      amount NUMERIC(20,2) NOT NULL CHECK (amount >= 2800),
+      commission NUMERIC(20,2) NOT NULL, service_fee NUMERIC(20,2) NOT NULL,
+      total_fee NUMERIC(20,2) NOT NULL, exchange_rate NUMERIC(24,10),
+      recipient_amount NUMERIC(20,2), beneficiary_phone TEXT NOT NULL,
+      payout_network TEXT, payment_status TEXT NOT NULL DEFAULT 'pending',
+      payout_status TEXT NOT NULL DEFAULT 'not_started', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_email TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_name TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payout_completed_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'`;
+}
+
+export async function GET() {
+  if (!process.env.DATABASE_URL) return NextResponse.json({ ok:false, error:"DATABASE_UNAVAILABLE" }, { status:503 });
+  try {
+    const sql=neon(process.env.DATABASE_URL);
+    await ensureSchema(sql);
+    return NextResponse.json({ ok:true, countries:Object.entries(countries).map(([code,v])=>({code,...v})) }, { headers:{"Cache-Control":"no-store"} });
+  } catch {
+    return NextResponse.json({ ok:false,error:"DATABASE_UNAVAILABLE" },{status:503});
+  }
+}
+
+export async function POST(request: Request) {
+  if (!process.env.DATABASE_URL) return NextResponse.json({ ok:false,error:"DATABASE_UNAVAILABLE" },{status:503});
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const origin=String(body.origin||"").toUpperCase();
+    const destination=String(body.destination||"").toUpperCase();
+    const amount=Number(body.amount);
+    const email=String(body.email||"").trim().toLowerCase();
+    const name=String(body.name||"").trim().slice(0,120);
+    const phone=String(body.phone||"").trim().slice(0,32);
+    const network=String(body.network||"").trim().slice(0,80);
+    if (!countries[origin] || !countries[destination] || origin===destination ||
+        !Number.isFinite(amount) || amount<2800 || amount>100000000 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.length<7 || !network) {
+      return NextResponse.json({ok:false,error:"INVALID_TRANSFER_DETAILS"},{status:400});
+    }
+    const sql=neon(process.env.DATABASE_URL);
+    await ensureSchema(sql);
+    const from=countries[origin], to=countries[destination];
+    let fxRate=1;
+    if(from.currency!==to.currency){
+      const approved=await sql`
+        SELECT rate::text FROM afp_exchange_rates
+        WHERE from_currency=${from.currency} AND to_currency=${to.currency} AND status='approved'
+        ORDER BY reviewed_at DESC NULLS LAST, created_at DESC LIMIT 1
+      `;
+      if(!approved.length) return NextResponse.json({ok:false,error:"NO_APPROVED_EXCHANGE_RATE",fromCurrency:from.currency,toCurrency:to.currency},{status:409});
+      fxRate=Number(approved[0].rate);
+      if(!Number.isFinite(fxRate)||fxRate<=0) return NextResponse.json({ok:false,error:"INVALID_APPROVED_RATE"},{status:503});
+    }
+    const commission=Math.round(amount*0.01);
+    const serviceFee=Math.round(amount*0.05);
+    const totalFee=commission+serviceFee;
+    const net=amount-totalFee;
+    const recipientAmount=Math.round(net*fxRate);
+    const reference="AFP-"+randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+    await sql`
+      INSERT INTO afp_transfers
+      (reference,sender_country,recipient_country,source_currency,destination_currency,amount,
+       commission,service_fee,total_fee,exchange_rate,recipient_amount,beneficiary_phone,payout_network,
+       sender_email,sender_name,payment_status,payout_status,notification_status)
+      VALUES (${reference},${origin},${destination},${from.currency},${to.currency},${amount},
+       ${commission},${serviceFee},${totalFee},${fxRate},${recipientAmount},${phone},${network},
+       ${email},${name},'pending','not_started','pending')
+    `;
+    return NextResponse.json({
+      ok:true,reference,amount,currency:from.currency,commission,serviceFee,totalFee,net,
+      exchangeRate:fxRate,recipientAmount,recipientCurrency:to.currency,
+      paymentUrl:"https://link.saspay.me/inqkojdrhqq",
+      message:"Transfert enregistré. Finalisez le paiement pour lancer le traitement."
+    },{status:201,headers:{"Cache-Control":"no-store"}});
+  } catch {
+    return NextResponse.json({ok:false,error:"TRANSFER_CREATION_FAILED"},{status:503});
+  }
+}
