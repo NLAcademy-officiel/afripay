@@ -23,6 +23,10 @@ export default function TransferForm(){
  const from=countries.find(c=>c.code===origin)!,to=countries.find(c=>c.code===destination)!;
  const n=Number(amount),valid=Number.isFinite(n)&&n>=2800;
  const commission=valid?Math.round(n*.01):0,service=valid?Math.round(n*.05):0,total=commission+service,net=valid?n-total:0;
+ const referenceRate=from.currency===to.currency?1:
+  from.currency==="NGN"&&["XOF","XAF"].includes(to.currency)?0.433:
+  ["XOF","XAF"].includes(from.currency)&&to.currency==="NGN"?1/0.433:null;
+ const previewRecipient=valid&&referenceRate!==null?net*referenceRate:null;
  const canSubmit=valid&&phone.trim().length>=7&&email.includes("@")&&network.length>0&&origin!==destination&&!busy;
  async function submit(){
   setBusy(true);setError("");
@@ -44,8 +48,12 @@ export default function TransferForm(){
    <p style={{color:"#cbd5e1"}}>Votre référence de transfert :</p><div style={{fontSize:22,fontWeight:900,letterSpacing:1}}>{created.reference}</div>
    <div style={{background:"#0a1a2e",padding:16,borderRadius:12,marginTop:18}}>
     <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant à payer</span><strong>{money(created.amount,created.currency)}</strong></div>
-    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Frais totaux (6 %)</span><strong>{money(created.totalFee,created.currency)}</strong></div>
-    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant destinataire estimé</span><strong>{money(created.recipientAmount,created.recipientCurrency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Commission AfriPay (1 %)</span><strong>{money(created.commission,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Frais de service (5 %)</span><strong>{money(created.serviceFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Total des frais (6 %)</span><strong>{money(created.totalFee,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant net converti</span><strong>{money(created.net,created.currency)}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Taux appliqué</span><strong>1 {created.currency} = {Number(created.exchangeRate).toLocaleString("fr-FR",{maximumFractionDigits:6})} {created.recipientCurrency}</strong></div>
+    <div style={{display:"flex",justifyContent:"space-between",margin:"8px 0"}}><span>Montant reçu</span><strong>{money(created.recipientAmount,created.recipientCurrency)}</strong></div>
    </div>
    <p style={{color:"#cbd5e1",lineHeight:1.6}}>Le délai de traitement estimé est de <strong>5 à 30 minutes</strong>, selon la disponibilité du réseau. Vous recevrez un e-mail lorsque votre transfert sera terminé.</p>
    <a href={created.paymentUrl} target="_blank" rel="noreferrer" style={{display:"block",textAlign:"center",padding:15,background:"#e5bd67",color:"#071426",fontWeight:900,textDecoration:"none",borderRadius:10,marginTop:18}}>Procéder au paiement</a>
@@ -65,9 +73,12 @@ export default function TransferForm(){
     <h2 style={{fontSize:20,marginTop:0}}>Récapitulatif</h2>
     {[["Montant envoyé",valid?money(n,from.currency):"—"],["Commission AfriPay (1 %)",valid?money(commission,from.currency):"—"],["Frais de service (5 %)",valid?money(service,from.currency):"—"],["Total des frais (6 %)",valid?money(total,from.currency):"—"],["Net après frais",valid?money(net,from.currency):"—"]].map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:8,margin:"15px 0",color:"#cbd5e1"}}><span>{k}</span><strong>{v}</strong></div>)}
     <div style={{background:"#0a1a2e",border:"1px solid #344b67",borderRadius:12,padding:14,marginTop:20}}>
-     <div style={{fontSize:12,color:"#9fb0c5"}}>Conversion</div>
+     <div style={{fontSize:12,color:"#9fb0c5"}}>Conversion automatique après déduction des frais</div>
      <strong>{from.currency} → {to.currency}</strong>
-     <p style={{fontSize:13,color:"#cbd5e1",marginBottom:0}}>Le montant destinataire sera calculé avec le dernier taux approuvé. Si aucun taux n’est disponible, la demande ne sera pas créée.</p>
+     <div style={{display:"flex",justifyContent:"space-between",gap:8,margin:"12px 0",color:"#cbd5e1"}}><span>Montant net à convertir</span><strong>{valid?money(net,from.currency):"—"}</strong></div>
+     <div style={{display:"flex",justifyContent:"space-between",gap:8,margin:"12px 0",color:"#cbd5e1"}}><span>Taux de référence</span><strong>{referenceRate===null?"À confirmer":`1 ${from.currency} = ${referenceRate.toLocaleString("fr-FR",{maximumFractionDigits:6})} ${to.currency}`}</strong></div>
+     <div style={{borderTop:"1px solid #344b67",paddingTop:12,display:"flex",justifyContent:"space-between",gap:8}}><span style={{color:"#e5bd67",fontWeight:800}}>Le bénéficiaire reçoit</span><strong style={{color:"#e5bd67",fontSize:19}}>{previewRecipient===null?"—":money(previewRecipient,to.currency)}</strong></div>
+     <p style={{fontSize:12,color:"#9fb0c5",marginBottom:0}}>Le calcul affiché est une estimation basée sur le taux de référence confirmé. Le taux effectivement appliqué est celui validé dans AfriPay.</p>
     </div>
     <p style={{fontSize:13,color:"#cbd5e1",lineHeight:1.6,marginTop:18}}>Délai estimé : <strong>5 à 30 minutes</strong>, selon la disponibilité du réseau. Une confirmation vous sera envoyée par e-mail après finalisation.</p>
     {error&&<p role="alert" style={{color:"#fca5a5",fontSize:13}}>{error}</p>}
