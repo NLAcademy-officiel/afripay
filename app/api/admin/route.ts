@@ -72,6 +72,9 @@ async function ensureSchema(sql: any) {
     )
   `;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_email TEXT`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS conversion_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payix_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS afri_service_fee NUMERIC(20,2) NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS sender_name TEXT`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS payout_completed_at TIMESTAMPTZ`;
   await sql`ALTER TABLE afp_transfers ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'`;
@@ -88,7 +91,7 @@ export async function GET(request: Request) {
     `;
     const transfers = await sql`
       SELECT id, reference, sender_country, recipient_country, source_currency, destination_currency,
-             amount::text, total_fee::text, recipient_amount::text, beneficiary_phone, payout_network,
+             amount::text, commission::text, service_fee::text, conversion_fee::text, payix_fee::text, afri_service_fee::text, total_fee::text, recipient_amount::text, beneficiary_phone, payout_network,
              sender_email, sender_name, payment_status, payout_status, notification_status, created_at
       FROM afp_transfers ORDER BY created_at DESC LIMIT 100
     `;
